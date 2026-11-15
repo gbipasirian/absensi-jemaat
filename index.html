@@ -222,7 +222,7 @@ function processAttendance(raw) {
 
   sendAttendance(id, sesi).then(res => {
     if (res && res.status === 'success') {
-      res.dikenal === false ? badge('bg-amber-950 text-amber-400 border-amber-800', 'Tak dikenal') : badge('bg-emerald-950 text-emerald-400 border-emerald-800', ic('check', 'mr-1') + 'Sukses');
+      res.sudahAda ? badge('bg-amber-950 text-amber-400 border-amber-800', 'Sudah tercatat (HP lain)') : res.dikenal === false ? badge('bg-amber-950 text-amber-400 border-amber-800', 'Tak dikenal') : badge('bg-emerald-950 text-emerald-400 border-emerald-800', ic('check', 'mr-1') + 'Sukses');
     } else {
       unmark(sesi, id); showCount(); badge('bg-rose-950 text-rose-400 border-rose-800', 'Error Server — scan ulang');
     }
@@ -317,6 +317,9 @@ function tick(ts) {
 }
 
 window.addEventListener('load', () => { loadList(); populateCameras(); });
+// Sinkron hitungan antar HP: tarik daftar hadir hari ini tiap 12 detik (hanya saat halaman terlihat; server meng-cache 8 detik).
+setInterval(() => { if (!document.hidden && jemaat.length) loadToday(); }, 12000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && jemaat.length) loadToday(); });
 </script>
 </body>
 </html>
