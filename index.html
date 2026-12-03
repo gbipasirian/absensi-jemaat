@@ -133,6 +133,15 @@ function setStatus(msg, kind) {
   el.className = 'mt-3 px-3 py-2 rounded-xl bg-slate-950 border text-xs text-center min-h-[2.25rem] flex items-center justify-center font-bold ' + tone;
   el.textContent = msg;
 }
+// Pilih sesi otomatis menurut hari (WIB): Rabu -> "Rabu", Minggu -> "Umum". Hari lain dibiarkan; pilihan manual dihormati sampai ganti hari.
+let sesiHari = '';
+function autoSesi() {
+  const h = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'Asia/Jakarta' }).format(new Date());
+  if (h === sesiHari) return;
+  sesiHari = h;
+  const v = h === 'Wed' ? 'Rabu' : h === 'Sun' ? 'Umum' : '';
+  if (v) { $('sesi-ibadah').value = v; showCount(); }
+}
 function showCount() { $('hadir-count').textContent = counts[$('sesi-ibadah').value] || 0; }
 function mark(sesi, id) {
   const k = sesi + '|' + id.toUpperCase();
@@ -202,7 +211,7 @@ function processAttendance(raw) {
   beep(880, 0.18);
   const nama = m ? m.nama_lengkap : 'ID Tidak Terdaftar';
   const aktif = !m || String(m.status_jemaat || 'Aktif').toLowerCase() === 'aktif';
-  setStatus((aktif ? '✓ ' : '⚠ ') + nama + (aktif ? '' : ' (' + m.status_jemaat + ')'), aktif && m ? 'ok' : 'warn');
+  setStatus(aktif ? (m ? '✓ ' + nama : '⚠ ID tidak terdaftar, tetap dicatat: ' + id) : '✓ Tercatat hadir: ' + nama + ' (status di data: ' + m.status_jemaat + ', admin perlu cek)', aktif && m ? 'ok' : 'warn');
   showCount();
 
   const log = $('log-body');
@@ -316,10 +325,10 @@ function tick(ts) {
   requestAnimationFrame(tick);
 }
 
-window.addEventListener('load', () => { loadList(); populateCameras(); });
+window.addEventListener('load', () => { autoSesi(); loadList(); populateCameras(); });
 // Sinkron hitungan antar HP: tarik daftar hadir hari ini tiap 12 detik (hanya saat halaman terlihat; server meng-cache 8 detik).
-setInterval(() => { if (!document.hidden && jemaat.length) loadToday(); }, 12000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden && jemaat.length) loadToday(); });
+setInterval(() => { autoSesi(); if (!document.hidden && jemaat.length) loadToday(); }, 12000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { autoSesi(); if (jemaat.length) loadToday(); } });
 </script>
 </body>
 </html>
